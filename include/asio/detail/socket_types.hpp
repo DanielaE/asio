@@ -99,8 +99,8 @@ ASIO_INLINE_NAMESPACE_BEGIN
 namespace detail {
 
 #if defined(ASIO_WINDOWS_RUNTIME)
-const int max_addr_v4_str_len = 256;
-const int max_addr_v6_str_len = 256;
+inline const int max_addr_v4_str_len = 256;
+inline const int max_addr_v6_str_len = 256;
 typedef unsigned __int32 u_long_type;
 typedef unsigned __int16 u_short_type;
 struct in4_addr_type { u_long_type s_addr; };
@@ -185,10 +185,10 @@ typedef int signed_size_type;
 # define ASIO_OS_DEF_SA_NOCLDWAIT 0x4
 #elif defined(ASIO_WINDOWS) || defined(ASIO_CYGWIN_W32_SOCKETS)
 typedef SOCKET socket_type;
-const SOCKET invalid_socket = INVALID_SOCKET;
-const int socket_error_retval = SOCKET_ERROR;
-const int max_addr_v4_str_len = 256;
-const int max_addr_v6_str_len = 256;
+inline const SOCKET invalid_socket = INVALID_SOCKET;
+inline const int socket_error_retval = SOCKET_ERROR;
+inline const int max_addr_v4_str_len = 256;
+inline const int max_addr_v6_str_len = 256;
 typedef sockaddr socket_addr_type;
 typedef in_addr in4_addr_type;
 typedef ip_mreq in4_mreq_type;
@@ -300,13 +300,13 @@ const int max_iov_len = 16;
 # define ASIO_OS_DEF_SA_NOCLDWAIT 0x4
 #else
 typedef int socket_type;
-const int invalid_socket = -1;
-const int socket_error_retval = -1;
-const int max_addr_v4_str_len = INET_ADDRSTRLEN;
+inline const int invalid_socket = -1;
+inline const int socket_error_retval = -1;
+inline const int max_addr_v4_str_len = INET_ADDRSTRLEN;
 #if defined(INET6_ADDRSTRLEN)
-const int max_addr_v6_str_len = INET6_ADDRSTRLEN + 1 + IF_NAMESIZE;
+inline const int max_addr_v6_str_len = INET6_ADDRSTRLEN + 1 + IF_NAMESIZE;
 #else // defined(INET6_ADDRSTRLEN)
-const int max_addr_v6_str_len = 256;
+inline const int max_addr_v6_str_len = 256;
 #endif // defined(INET6_ADDRSTRLEN)
 typedef sockaddr socket_addr_type;
 typedef in_addr in4_addr_type;
@@ -412,10 +412,10 @@ typedef int signed_size_type;
 #  define ASIO_OS_DEF_AI_ADDRCONFIG 0
 # endif
 # if defined(IOV_MAX)
-const int max_iov_len = IOV_MAX;
+inline const int max_iov_len = IOV_MAX;
 # else
 // POSIX platforms are not required to define IOV_MAX.
-const int max_iov_len = 16;
+inline const int max_iov_len = 16;
 # endif
 # define ASIO_OS_DEF_SA_RESTART SA_RESTART
 # define ASIO_OS_DEF_SA_NOCLDSTOP SA_NOCLDSTOP
@@ -425,9 +425,9 @@ const int max_iov_len = 16;
 #  define ASIO_OS_DEF_SA_NOCLDWAIT 0
 # endif // defined(SA_NOCLDWAIT)
 #endif
-const int custom_socket_option_level = 0xA5100000;
-const int enable_connection_aborted_option = 1;
-const int always_fail_option = 2;
+inline const int custom_socket_option_level = 0xA5100000;
+inline const int enable_connection_aborted_option = 1;
+inline const int always_fail_option = 2;
 
 } // namespace detail
 ASIO_INLINE_NAMESPACE_END

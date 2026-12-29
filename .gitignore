@@ -24,3 +24,7 @@ test-driver
 *.zip
 /*.cpp
 /*.hpp
+.cache/
+build/
+compile_commands.json
+stagedir/
