@@ -10,9 +10,7 @@ jobs:
     runs-on: ${{matrix.os}}
     strategy:
       matrix:
-        # windows-2022 has MSVC 2022 installed:
-        # https://github.com/actions/virtual-environments.
-        os: [windows-2022]
+        os: [windows-latest]
         platform: [x64]
         toolset: [v143]
         standard: [20]
@@ -20,10 +18,20 @@ jobs:
         build_type: [Debug, Release]
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v6
+
+    - name: Setup build environment
+      uses: lukka/get-cmake@latest
+      with:
+        cmakeVersion: "^4.5.1"
+        # (e.g., matching any 4.x.x version equal to or greater than 4.5.1, but below 5.0.0)
+        ninjaVersion: "~1.13.0"
+        # (matching >= 1.13.0 and < 1.14.0)
 
     - name: Create Build Environment
-      run: cmake -E make_directory ${{runner.workspace}}/build
+      run: |
+        cmake --version
+        cmake -E make_directory ${{runner.workspace}}/build
 
     - name: Configure
       # Use a bash shell for $GITHUB_WORKSPACE.
@@ -51,17 +59,20 @@ jobs:
         cxx: [ clang++ ]
         lib: [ libc++, libstdc++ ]
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v6
+
     - uses: msys2/setup-msys2@v2
       with:
         release: false
         msystem: ucrt64
         pacboy: cmake:u ninja:u clang:u libc++:u gcc-libs:u
+
     - name: Configure
       run: |
+        cmake --version
         cmake -B ../build -G "Ninja" -DCMAKE_CXX_STANDARD=20 \
               -DCMAKE_CXX_EXTENSIONS=OFF -DCMAKE_BUILD_TYPE=Debug
-      env: 
+      env:
         CXX: ${{matrix.cxx}}
         CXXFLAGS: ${{format('-stdlib={0}', matrix.lib)}}
 
