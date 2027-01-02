@@ -89,7 +89,7 @@ distclean: ## Remove all build artefacts
 workflow: CMakePresets.json ## Build with linux workflow release preset
 	cmake --preset linux-${PRESET} \
 		-D CMAKE_CXX_STANDARD=20 -D CMAKE_CXX_EXTENSIONS=NO -D CMAKE_CXX_STANDARD_REQUIRED=YES \
-		-D CMAKE_CXX_SCAN_FOR_MODULES=NO \
+		-D CMAKE_CXX_SCAN_FOR_MODULES=NO -D ASIO_ENABLE_SSL=NO \
 		-D CMAKE_CXX_STDLIB_MODULES_JSON='' -D CXXFLAGS='' -D LDFLAGS='' \
 		-D ASIO_IMPORT_STD=NO --fresh --log-level=VERBOSE -Wauthor
 		#

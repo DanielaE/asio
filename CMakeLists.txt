@@ -70,7 +70,11 @@ endif()
 
 if(CMAKE_CXX_STANDARD LESS 20)
     set_target_properties(asio PROPERTIES CXX_SCAN_FOR_MODULES OFF)
-    target_sources(asio PUBLIC FILE_SET HEADERS BASE_DIRS include module FILES ${_public_headers})
+    target_sources(
+        asio
+        PRIVATE include/asio/impl/src.hpp ${_SSL_IMPL}
+        PUBLIC FILE_SET HEADERS BASE_DIRS include module FILES ${_public_headers} include/asio.hpp
+    )
 
 else()
     set_target_properties(asio PROPERTIES CXX_SCAN_FOR_MODULES ON)

@@ -44,7 +44,8 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         endif()
     endif()
 
-    if(CMAKE_EXPORT_COMPILE_COMMANDS)
+    if(APPLE AND CMAKE_EXPORT_COMPILE_COMMANDS)
+        # Keep Homebrew GCC's implicit include paths visible to clang-tidy.
         set(CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES})
     endif()
 endif()
