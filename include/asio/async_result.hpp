@@ -495,6 +495,8 @@ struct async_completion
 
 namespace detail {
 
+#ifdef ASIO_HAS_CONCEPTS
+
 template <typename CompletionToken, ASIO_COMPLETION_SIGNATURE... Signatures>
 inline constexpr bool async_result_has_initiate_memfn_v =
   requires(async_result<decay_t<CompletionToken>, Signatures...> ar){
@@ -506,6 +508,43 @@ template <typename CompletionToken,
 struct async_result_has_initiate_memfn
   : integral_constant<bool, !async_result_has_initiate_memfn_v<CompletionToken, Signatures...>>
 {};
+#else
+
+struct async_result_memfns_base
+{
+  void initiate();
+};
+
+template <typename T>
+struct async_result_memfns_derived
+  : T, async_result_memfns_base
+{
+};
+
+template <typename T, T>
+struct async_result_memfns_check
+{
+};
+
+template <typename>
+char (&async_result_initiate_memfn_helper(...))[2];
+
+template <typename T>
+char async_result_initiate_memfn_helper(
+    async_result_memfns_check<
+      void (async_result_memfns_base::*)(),
+      &async_result_memfns_derived<T>::initiate>*);
+
+template <typename CompletionToken,
+    ASIO_COMPLETION_SIGNATURE... Signatures>
+struct async_result_has_initiate_memfn
+  : integral_constant<bool, sizeof(async_result_initiate_memfn_helper<
+      async_result<decay_t<CompletionToken>, Signatures...>
+    >(0)) != 1>
+{
+};
+
+#endif
 
 } // namespace detail
 
