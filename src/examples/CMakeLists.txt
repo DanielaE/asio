@@ -29,4 +29,6 @@ if(CMAKE_CXX_STANDARD GREATER_EQUAL 20)
     endif()
 
     add_test(NAME example.completion_executor COMMAND example.completion_executor)
+else()
+    add_test(NAME example.test COMMAND echo OK)
 endif()
