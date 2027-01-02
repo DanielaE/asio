@@ -4,10 +4,6 @@
 #
 cmake_minimum_required(VERSION 4.5)
 
-if(CMAKE_CXX_STANDARD LESS 20)
-    message(FATAL_ERROR "At least C++20 required but have ${CMAKE_CXX_STANDARD}")
-endif()
-
 project(
     asio
     DESCRIPTION "Modularized asio for C++20"
@@ -19,7 +15,9 @@ project(
 include(cmake/enable_import_std.cmake)
 
 file(GLOB_RECURSE _public_headers "include/asio/*.hpp" "include/asio/*.ipp")
-# XXX list(FILTER _public_headers EXCLUDE REGEX [=[.*/experimental/.*]=])
+if(CMAKE_CXX_STANDARD LESS 20)
+    list(FILTER _public_headers EXCLUDE REGEX [=[.*/experimental/.*]=])
+endif()
 
 set(ASIO_PUBLIC_DEFINITIONS ASIO_DISABLE_BOOST_CONTEXT_FIBER ASIO_NO_DEPRECATED ASIO_STANDALONE)
 
@@ -30,24 +28,30 @@ set(_dependencies DEPENDENCIES Threads)
 
 add_library(asio STATIC)
 add_library(asio::asio ALIAS asio)
-set_target_properties(asio PROPERTIES CXX_SCAN_FOR_MODULES ON)
-
-option(ASIO_ATTACH_TO_GLOBAL_MODULE "Enable 'extern \"C++\" block for ASIO module" OFF)
-if(ASIO_ATTACH_TO_GLOBAL_MODULE)
-    target_compile_definitions(asio PRIVATE ASIO_ATTACH_TO_GLOBAL_MODULE)
-else()
-    message(
-        WARNING
-        "ASIO: supports import fmt; only!"
-        " (use -D ASIO_ATTACH_TO_GLOBAL_MODULE=ON to enable #include <asio>)"
-    )
-endif()
 
 option(ASIO_IMPORT_STD "Enable 'import std;' support for ASIO module" ${PROJECT_IS_TOP_LEVEL})
 if(ASIO_IMPORT_STD AND CMAKE_CXX_STDLIB_MODULES_JSON)
     target_compile_definitions(asio PRIVATE ASIO_HAS_IMPORT_STD)
+    target_compile_features(asio PUBLIC cxx_std_23)
+elseif(ASIO_IMPORT_STD)
+    target_compile_features(asio PUBLIC cxx_std_20)
+    message(
+        FATAL_ERROR
+        "ASIO: import std; is not supported by toolchein (use -D ASIO_IMPORT_STD=OFF)"
+    )
 else()
-    message(WARNING "ASIO: import std; is disabled (use -D ASIO_IMPORT_STD=ON to enable)")
+    target_compile_features(asio PUBLIC cxx_std_17)
+endif()
+
+option(ASIO_ATTACH_TO_GLOBAL_MODULE "Enable 'extern \"C++\" block for ASIO module" OFF)
+if(ASIO_IMPORT_STD AND ASIO_ATTACH_TO_GLOBAL_MODULE)
+    target_compile_definitions(asio PRIVATE ASIO_ATTACH_TO_GLOBAL_MODULE)
+elseif(ASIO_IMPORT_STD)
+    message(
+        AUTHOR_WARNING
+        "ASIO: supports import fmt; only!"
+        " (use -D ASIO_ATTACH_TO_GLOBAL_MODULE=ON to enable #include <asio>)"
+    )
 endif()
 
 option(ASIO_ENABLE_SSL "Enable SSL support for ASIO module" ON)
@@ -60,21 +64,26 @@ if(ASIO_ENABLE_SSL)
     list(APPEND _dependencies OpenSSL)
     set(_SSL_IMPL include/asio/ssl/impl/src.hpp)
 else()
-    message(WARNING "ASIO: SSL support is disabled! (use -D ASIO_ENABLE_SSL=ON to enable)")
+    message(AUTHOR_WARNING "ASIO: SSL support is disabled! (use -D ASIO_ENABLE_SSL=ON to enable)")
     set(_SSL_IMPL)
 endif()
 
-target_sources(
-    asio
-    # NO! PRIVATE include/asio/impl/src.hpp ${_SSL_IMPL}
-    PUBLIC
-        FILE_SET modules TYPE CXX_MODULES BASE_DIRS module FILES module/asio.ixx
-        FILE_SET HEADERS
-            BASE_DIRS include module
-            FILES ${_public_headers} include/asio.hpp module/asio-gmf.h module/asio-std_all.h
-)
+if(CMAKE_CXX_STANDARD LESS 20)
+    set_target_properties(asio PROPERTIES CXX_SCAN_FOR_MODULES OFF)
+    target_sources(asio PUBLIC FILE_SET HEADERS BASE_DIRS include module FILES ${_public_headers})
 
-target_compile_features(asio PUBLIC cxx_std_23)
+else()
+    set_target_properties(asio PROPERTIES CXX_SCAN_FOR_MODULES ON)
+    target_sources(
+        asio
+        PUBLIC
+            FILE_SET modules TYPE CXX_MODULES BASE_DIRS module FILES module/asio.ixx
+            FILE_SET HEADERS
+                BASE_DIRS include module
+                FILES ${_public_headers} include/asio.hpp module/asio-gmf.h module/asio-std_all.h
+    )
+endif()
+
 target_compile_definitions(
     asio
     PUBLIC #
@@ -86,22 +95,23 @@ target_compile_definitions(
 )
 
 if(MSVC)
-    # right, but please don't complain about #includes in the module purview
-    target_compile_options(asio PRIVATE /wd5244)
-    # Note from DanielaE: I do mean C++23
-    target_compile_options(
-        asio
-        PRIVATE
-            /utf-8
-            /Zc:__cplusplus
-            /Zc:throwingNew
-            /Zc:inline
-            /Zc:externConstexpr
-            /Zc:templateScope
-            /Zc:checkGwOdr
-            /Zc:enumTypes
-    )
-
+    if(CMAKE_CXX_STANDARD GREATER 20)
+        # right, but please don't complain about #includes in the module purview
+        target_compile_options(asio PRIVATE /wd5244)
+        # NOTE: from DanielaE: I do mean C++23!
+        target_compile_options(
+            asio
+            PRIVATE
+                /utf-8
+                /Zc:__cplusplus
+                /Zc:throwingNew
+                /Zc:inline
+                /Zc:externConstexpr
+                /Zc:templateScope
+                /Zc:checkGwOdr
+                /Zc:enumTypes
+        )
+    endif()
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     target_compile_options(
         asio
@@ -112,18 +122,11 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
         asio
         PRIVATE -Wall -Wextra -Wpedantic -Wextra-semi -Wshadow
     )
-
-    # FIXME(CK): https://gcc.gnu.org/bugzilla/show_bug.cgi?id=129894
-    # Carry over the targeted inline const edits from feature/module branch
-    # for resolver_errc::try_again and the eight constants reported in
-    # include/asio/detail/socket_types.hpp. Then apply the same change in
-    # include/asio/ssl/verify_mode.hpp and include/asio/error.hpp
 endif()
 
+target_link_libraries(asio PUBLIC Threads::Threads)
 if(MINGW)
     target_link_libraries(asio PUBLIC bcrypt mswsock ws2_32)
-elseif(UNIX)
-    target_link_libraries(asio PUBLIC Threads::Threads)
 endif()
 
 # ---- Declare interface (header only) library ----
@@ -136,21 +139,18 @@ if(ASIO_ENABLE_SSL)
 endif()
 
 target_compile_definitions(asio_header INTERFACE ${ASIO_PUBLIC_DEFINITIONS})
-target_compile_features(asio_header INTERFACE cxx_std_20)
+target_compile_features(asio_header INTERFACE cxx_std_17)
 if(MINGW)
     target_link_libraries(asio_header INTERFACE bcrypt mswsock ws2_32)
-elseif(UNIX)
-    target_link_libraries(asio_header INTERFACE Threads::Threads)
 endif()
+target_link_libraries(asio_header INTERFACE Threads::Threads)
 
 #
 # Install the libraries and its FILE_SET's.
 #
 include(cmake/asio-install-library.cmake)
 
-asio_install_library(asio TARGETS asio asio_header
-    ${_dependencies}
-)
+asio_install_library(asio TARGETS asio asio_header ${_dependencies})
 
 enable_testing()
 

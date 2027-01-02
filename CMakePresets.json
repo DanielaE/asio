@@ -25,14 +25,13 @@
       "name": "dev-base",
       "hidden": true,
       "inherits": "cmake-pedantic",
-      "generator": "Ninja",
+      "generator": "Ninja Multi-Config",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "ASIO_IMPORT_STD": false,
         "ASIO_BUILD_EXAMPLES": true,
         "CMAKE_CONFIGURATION_TYPES": "Release;Debug",
         "CMAKE_CXX_EXTENSIONS": false,
-        "CMAKE_CXX_SCAN_FOR_MODULES": true,
         "CMAKE_CXX_STANDARD_REQUIRED": true,
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
         "CMAKE_INSTALL_MESSAGE": "LAZY",
@@ -101,11 +100,7 @@
         "flags-appleclang"
       ],
       "displayName": "Linux GCC",
-      "description": "Base configuration for Linux using GCC",
-      "cacheVariables": {
-        "_CMAKE_C_COMPILER": "gcc",
-        "_CMAKE_CXX_COMPILER": "g++"
-      }
+      "description": "Base configuration for Linux using GCC"
     },
     {
       "name": "linux-clang",
@@ -116,8 +111,6 @@
       "displayName": "Clang",
       "description": "Base configuration for Clang",
       "cacheVariables": {
-        "_CMAKE_C_COMPILER": "clang",
-        "_CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_CXX_FLAGS": "-stdlib=libc++",
         "CMAKE_EXE_LINKER_FLAGS": "-lc++abi",
         "CMAKE_SHARED_LINKER_FLAGS": "-lc++abi"

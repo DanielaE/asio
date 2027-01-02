@@ -5,11 +5,11 @@ if(NOT DEFINED CMAKE_CXX_STANDARD)
     set(CMAKE_CXX_STANDARD 23)
 endif()
 
-if(CMAKE_CXX_STANDARD LESS 20)
-    message(FATAL_ERROR "At least C++20 required but have ${CMAKE_CXX_STANDARD}")
+if(CMAKE_CXX_STANDARD LESS 17)
+    message(FATAL_ERROR "At least C++17 required but have ${CMAKE_CXX_STANDARD}")
 endif()
 
-if(CMAKE_CXX_STDLIB_MODULES_JSON)
+if(DEFINED CMAKE_CXX_STDLIB_MODULES_JSON)
     message(STATUS "CMAKE_CXX_STDLIB_MODULES_JSON: ${CMAKE_CXX_STDLIB_MODULES_JSON}")
 endif()
 
@@ -30,16 +30,18 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     if(APPLE)
         set(_suffix .dylib)
     endif()
-    execute_process(
-        COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libstdc++${_suffix}
-        OUTPUT_VARIABLE _gcc_stdcxx_path
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-    )
-    if(_gcc_stdcxx_path)
-        cmake_path(GET _gcc_stdcxx_path PARENT_PATH _gcc_lib_dir)
-        get_filename_component(_gcc_lib_dir "${_gcc_lib_dir}" REALPATH)
-        list(APPEND CMAKE_BUILD_RPATH "${_gcc_lib_dir}")
-        message(STATUS "GCC libstdc++ rpath: ${_gcc_lib_dir}")
+    if(LINUX)
+        execute_process(
+            COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libstdc++${_suffix}
+            OUTPUT_VARIABLE _gcc_stdcxx_path
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+        if(_gcc_stdcxx_path)
+            cmake_path(GET _gcc_stdcxx_path PARENT_PATH _gcc_lib_dir)
+            get_filename_component(_gcc_lib_dir "${_gcc_lib_dir}" REALPATH)
+            list(APPEND CMAKE_BUILD_RPATH "${_gcc_lib_dir}")
+            message(STATUS "GCC libstdc++ rpath: ${_gcc_lib_dir}")
+        endif()
     endif()
 
     if(CMAKE_EXPORT_COMPILE_COMMANDS)
@@ -47,4 +49,4 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     endif()
 endif()
 
-message(STATUS "CMake is: ${CMAKE_VERSION} modules scan: ${CMAKE_CXX_SCAN_FOR_MODULES}")
+message(STATUS "CMake is: ${CMAKE_VERSION} C++${CMAKE_CXX_STANDARD}")

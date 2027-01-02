@@ -77,7 +77,7 @@ build/compile_commands.json: GNUmakefile CMakeLists.txt ## Default make all
 	CXX=${CXX} cmake -G Ninja -S . -B build \
 		-D CMAKE_CXX_STANDARD=26 -D CMAKE_CXX_EXTENSIONS=NO -D CMAKE_CXX_STANDARD_REQUIRED=YES \
 		-D CMAKE_CXX_STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON} \
-		-D ASIO_IMPORT_STD=ON --fresh --log-level=VERBOSE -Wauthor
+		-D ASIO_IMPORT_STD=YES --fresh --log-level=VERBOSE -Wauthor
 	ln -fs build/compile_commands.json .
 
 distclean: ## Remove all build artefacts
@@ -88,9 +88,10 @@ distclean: ## Remove all build artefacts
 #############################################################
 workflow: CMakePresets.json ## Build with linux workflow release preset
 	cmake --preset linux-${PRESET} \
-		-D CMAKE_CXX_STANDARD=23 -D CMAKE_CXX_EXTENSIONS=NO -D CMAKE_CXX_STANDARD_REQUIRED=YES \
-		-D CMAKE_CXX_STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON} \
-		-D ASIO_IMPORT_STD=OFF --fresh --log-level=VERBOSE -Wauthor
+		-D CMAKE_CXX_STANDARD=20 -D CMAKE_CXX_EXTENSIONS=NO -D CMAKE_CXX_STANDARD_REQUIRED=YES \
+		-D CMAKE_CXX_SCAN_FOR_MODULES=NO \
+		-D CMAKE_CXX_STDLIB_MODULES_JSON='' -D CXXFLAGS='' -D LDFLAGS='' \
+		-D ASIO_IMPORT_STD=NO --fresh --log-level=VERBOSE -Wauthor
 		#
 	cmake --workflow --preset linux-${PRESET}-release
 #############################################################
@@ -100,7 +101,7 @@ examples: install ## Build, test, and Run clang-tidy on examples using installed
 		-D CMAKE_CXX_STANDARD=26 -D CMAKE_CXX_EXTENSIONS=NO -D CMAKE_CXX_STANDARD_REQUIRED=YES \
 		-D CMAKE_CXX_STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON} \
 		-D CMAKE_SKIP_TEST_ALL_DEPENDENCY=NO \
-		-D ASIO_IMPORT_STD=ON
+		-D ASIO_IMPORT_STD=YES --fresh
 	ninja -C build/examples test
 	-run-clang-tidy -p build/examples src/examples
 
@@ -111,7 +112,7 @@ check: ## Scan consumer files for unprotected standard includes
 	-cmake -DMODE=check -P cmake/module_compat.cmake
 
 generate: ## Combined scan: generate-headers + update-includes
-	cmake -DMODE=generate -DDRY_RUN=OFF -P cmake/module_compat.cmake
+	cmake -DMODE=generate -DDRY_RUN=NO -P cmake/module_compat.cmake
 
 revert:
 	cmake -DMODE=revert -P cmake/module_compat.cmake

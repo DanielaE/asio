@@ -133,7 +133,7 @@ struct is_dynamic_buffer_v1
 };
 
 template <typename T>
-constexpr inline bool is_dynamic_buffer_class_v2_v =
+inline constexpr bool is_dynamic_buffer_class_v2_v =
   requires {
     typename T::const_buffers_type;
     typename T::mutable_buffers_type;
